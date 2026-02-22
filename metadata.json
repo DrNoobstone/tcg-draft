@@ -1,0 +1,5 @@
+{
+  "name": "Anor TCG Sealed Simulator",
+  "description": "Open booster packs and build your card pool for the Anor TCG.",
+  "requestFramePermissions": []
+}
