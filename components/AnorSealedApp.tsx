@@ -190,42 +190,43 @@ export default function AnorSealedApp() {
   };
 
   const sortedCards = useMemo(() => {
-    const cards = [...openedCards];
+    const cardsWithOriginalIndex = openedCards.map((card, originalIndex) => ({ card, originalIndex }));
     const { key, order } = sortConfig;
 
-    if (key === 'pull') return order === 'asc' ? cards : cards.reverse();
+    if (key === 'pull') {
+      return order === 'asc' ? cardsWithOriginalIndex : [...cardsWithOriginalIndex].reverse();
+    }
 
     const rarityOrder: Record<Rarity, number> = { Common: 0, Uncommon: 1, Rare: 2, Mythic: 3 };
     const elementOrder: Record<ElementType, number> = { Aeris: 0, Aqua: 1, Ignis: 2, Magica: 3, Terra: 4 };
     const typeOrder: Record<CardType, number> = { Charakter: 0, Ereignis: 1, Manifestation: 2 };
 
-    cards.sort((a, b) => {
+    cardsWithOriginalIndex.sort((a, b) => {
       let comparison = 0;
       switch (key) {
         case 'rarity':
-          comparison = rarityOrder[a.rarity] - rarityOrder[b.rarity];
+          comparison = rarityOrder[a.card.rarity] - rarityOrder[b.card.rarity];
           break;
         case 'element':
-          comparison = elementOrder[a.Element] - elementOrder[b.Element];
+          comparison = elementOrder[a.card.Element] - elementOrder[b.card.Element];
           break;
         case 'type':
-          comparison = typeOrder[a.type] - typeOrder[b.type];
+          comparison = typeOrder[a.card.type] - typeOrder[b.card.type];
           break;
         case 'cost':
-          comparison = a.cost - b.cost;
+          comparison = a.card.cost - b.card.cost;
           break;
       }
       return order === 'asc' ? comparison : -comparison;
     });
 
-    return cards;
+    return cardsWithOriginalIndex;
   }, [openedCards, sortConfig]);
 
   const selectedCardsSummary = useMemo(() => {
     const summary: Map<string, { card: Card; count: number }> = new Map();
     selectedIds.forEach(id => {
-      const [_, idxStr] = id.split('-');
-      const idx = parseInt(idxStr);
+      const idx = parseInt(id);
       const card = openedCards[idx];
       if (card) {
         const existing = summary.get(card.id);
@@ -415,18 +416,18 @@ export default function AnorSealedApp() {
 
             {/* Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4 md:gap-6">
-              {sortedCards.map((card, idx) => (
+              {sortedCards.map(({ card, originalIndex }) => (
                 <motion.div
-                  key={`${card.id}-${idx}`}
+                  key={`${card.id}-${originalIndex}`}
                   layout
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   whileHover={{ y: -4 }}
                   className={`
                     relative group cursor-pointer rounded-lg overflow-hidden transition-all duration-300
-                    ${selectedIds.has(`${card.id}-${idx}`) ? 'ring-2 ring-emerald-500 ring-offset-4 ring-offset-neutral-950' : 'hover:ring-2 hover:ring-neutral-700 hover:ring-offset-2 hover:ring-offset-neutral-950'}
+                    ${selectedIds.has(originalIndex.toString()) ? 'ring-2 ring-emerald-500 ring-offset-4 ring-offset-neutral-950' : 'hover:ring-2 hover:ring-neutral-700 hover:ring-offset-2 hover:ring-offset-neutral-950'}
                   `}
-                  onClick={() => toggleSelection(`${card.id}-${idx}`)}
+                  onClick={() => toggleSelection(originalIndex.toString())}
                   onMouseEnter={() => setHoveredCard(card)}
                   onMouseLeave={() => setHoveredCard(null)}
                 >
@@ -439,15 +440,16 @@ export default function AnorSealedApp() {
                       className="object-cover"
                       referrerPolicy="no-referrer"
                       loading="eager"
+                      unoptimized
                     />
                     
                     {/* Overlay Info */}
                     <div className="absolute top-2 right-2">
                       <RarityBadge rarity={card.rarity} />
                     </div>
-
+ 
                     {/* Selection Indicator */}
-                    {selectedIds.has(`${card.id}-${idx}`) && (
+                    {selectedIds.has(originalIndex.toString()) && (
                       <div className="absolute inset-0 bg-emerald-500/10 flex items-center justify-center">
                         <div className="bg-emerald-500 text-white p-2 rounded-full shadow-lg">
                           <Check size={24} strokeWidth={3} />
@@ -510,6 +512,7 @@ export default function AnorSealedApp() {
                       className="object-cover"
                       referrerPolicy="no-referrer"
                       loading="eager"
+                      unoptimized
                     />
                   </div>
                   {count > 1 && (
@@ -565,6 +568,7 @@ export default function AnorSealedApp() {
               referrerPolicy="no-referrer"
               priority
               loading="eager"
+              unoptimized
             />
           </motion.div>
         )}
@@ -575,8 +579,8 @@ export default function AnorSealedApp() {
         <ExportModal 
           title="Selected Cards" 
           cards={Array.from(selectedIds).map(id => {
-            const [cardId, idx] = id.split('-');
-            const card = openedCards[parseInt(idx)];
+            const idx = parseInt(id);
+            const card = openedCards[idx];
             return card?.name || '';
           })} 
           onClose={() => setShowExportSelected(false)} 
